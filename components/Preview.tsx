@@ -1,16 +1,27 @@
 "use client";
 
-import { UploadedImage, ImageTransform, FrameTheme, CustomText } from "@/types";
+import {
+  UploadedImage,
+  ImageTransform,
+  FrameTheme,
+  CustomText,
+  TeamTag,
+  QrCorner,
+} from "@/types";
 import { FrameOverlay } from "./FrameOverlay";
 import { ImageCropper } from "./ImageCropper";
 import { ThemeSelector } from "./ThemeSelector";
 import { CustomTextForm } from "./CustomTextForm";
-import { useRef, useState, useEffect } from "react";
+import { TeamTagsPanel } from "./TeamTagsPanel";
+import { QrCodePanel } from "./QrCodePanel";
+import { generateQrDataUrl } from "@/lib/qr";
+import { useRef, useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 
 interface PreviewProps {
   image: UploadedImage;
   onFrameReady: (frameRef: React.RefObject<HTMLDivElement>) => void;
+  actionBar?: React.ReactNode;
 }
 
 function ToggleRow({
@@ -40,7 +51,7 @@ function ToggleRow({
   );
 }
 
-export function Preview({ image, onFrameReady }: PreviewProps) {
+export function Preview({ image, onFrameReady, actionBar }: PreviewProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [isGenerated, setIsGenerated] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
@@ -48,6 +59,19 @@ export function Preview({ image, onFrameReady }: PreviewProps) {
   const [selectedTheme, setSelectedTheme] = useState<FrameTheme>("classic");
   const [showLogoBadge, setShowLogoBadge] = useState(true);
   const [showPalmTrees, setShowPalmTrees] = useState(true);
+
+  // Team tags state
+  const [showTeamTags, setShowTeamTags] = useState(false);
+  const [teamTags, setTeamTags] = useState<TeamTag[]>([
+    { id: "member-1", name: "" },
+    { id: "member-2", name: "" },
+    { id: "member-3", name: "" },
+  ]);
+
+  // QR state
+  const [qrEnabled, setQrEnabled] = useState(true);
+  const [qrCorner, setQrCorner] = useState<QrCorner>("bottom-right");
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
   // Image transform state
   const [transform, setTransform] = useState<ImageTransform>({
@@ -65,7 +89,7 @@ export function Preview({ image, onFrameReady }: PreviewProps) {
   const [customText, setCustomText] = useState<CustomText>({
     name: "",
     twitter: "",
-    title: "ELITE HACKER",
+    title: "HACKER HOUSE GOA 2026",
     techStack: [],
   });
 
@@ -75,6 +99,19 @@ export function Preview({ image, onFrameReady }: PreviewProps) {
       onFrameReady(frameRef as React.RefObject<HTMLDivElement>);
     }
   }, [isGenerated, onFrameReady]);
+
+  // Generate the QR payload for the current site origin whenever enabled.
+  useEffect(() => {
+    let cancelled = false;
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "https://hackerhousegoa.dev";
+    generateQrDataUrl(origin).then((dataUrl) => {
+      if (!cancelled) setQrDataUrl(dataUrl);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [qrEnabled]);
 
   const handleGenerate = () => {
     if (isGenerated) return;
@@ -130,16 +167,22 @@ export function Preview({ image, onFrameReady }: PreviewProps) {
     setCropBoxWidth(cropSize.width);
   };
 
+  const handleTeamTagUpdate = useCallback((index: number, name: string) => {
+    setTeamTags((prev) =>
+      prev.map((tag, i) => (i === index ? { ...tag, name } : tag))
+    );
+  }, []);
+
   return (
-    <section className="py-16 md:py-24 px-4 md:px-8">
-      <div className="max-w-content mx-auto">
+    <section id="frame" className="py-16 md:py-24 px-4 md:px-8">
+      <div className="max-w-[1380px] mx-auto">
         <h2 className="font-display text-section-title font-black text-white uppercase mb-16 tracking-tight">
-          PREVIEW
+          FRAME STUDIO
         </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-16 items-start">
-          {/* Original Image with Controls */}
-          <div className="w-full">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 lg:gap-14 items-start">
+          {/* Controls Column */}
+          <div className="md:col-span-5 w-full order-2 md:order-1">
             <h3 className="font-ui text-white font-bold text-sm uppercase opacity-70 tracking-wider mb-6">
               Original
             </h3>
@@ -285,10 +328,35 @@ export function Preview({ image, onFrameReady }: PreviewProps) {
                 onUpdate={setCustomText}
               />
             </div>
+
+            {/* Team Tags Panel */}
+            <div className="mt-6">
+              <TeamTagsPanel
+                enabled={showTeamTags}
+                tags={teamTags}
+                onToggle={() => setShowTeamTags((v) => !v)}
+                onUpdate={handleTeamTagUpdate}
+              />
+            </div>
+
+            {/* QR Code Panel */}
+            <div className="mt-6">
+              <QrCodePanel
+                enabled={qrEnabled}
+                corner={qrCorner}
+                content={
+                  typeof window !== "undefined"
+                    ? window.location.origin
+                    : "https://hackerhousegoa.dev"
+                }
+                onToggle={() => setQrEnabled((v) => !v)}
+                onCornerChange={setQrCorner}
+              />
+            </div>
           </div>
 
-          {/* Framed Image */}
-          <div className="w-full">
+          {/* Frame Column */}
+          <div className="md:col-span-7 w-full order-1 md:order-2 sticky top-24">
             <h3 className="font-ui text-white font-bold text-sm uppercase opacity-70 tracking-wider mb-6">
               {isGenerated ? "Generated Frame" : "Frame Preview"}
             </h3>
@@ -303,6 +371,11 @@ export function Preview({ image, onFrameReady }: PreviewProps) {
                   customText={customText}
                   showLogoBadge={showLogoBadge}
                   showPalmTrees={showPalmTrees}
+                  showTeamTags={showTeamTags}
+                  teamTags={teamTags}
+                  qrEnabled={qrEnabled}
+                  qrCorner={qrCorner}
+                  qrDataUrl={qrDataUrl}
                 />
               ) : (
                 <div className="w-full max-w-sm aspect-[4/5] border-2 border-dashed border-primary/30 flex items-center justify-center">
@@ -317,18 +390,23 @@ export function Preview({ image, onFrameReady }: PreviewProps) {
                 {generateError}
               </p>
             )}
+
+            <div className="mt-8 text-center">
+              <button
+                onClick={handleGenerate}
+                disabled={isGenerated}
+                className="px-12 py-4 bg-primary text-bg-primary font-ui font-bold text-button uppercase border-2 border-solid border-primary hover:bg-accent hover:border-accent hover:text-bg-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all focus:outline-none focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
+              >
+                {isGenerated ? "FRAME GENERATED ✓" : "[ GENERATE ]"}
+              </button>
+            </div>
+
+            {/* Share / Download actions live below the whole studio grid */}
           </div>
         </div>
 
-        <div className="mt-16 text-center">
-          <button
-            onClick={handleGenerate}
-            disabled={isGenerated}
-            className="px-12 py-4 bg-primary text-bg-primary font-ui font-bold text-button uppercase border-2 border-solid border-primary hover:bg-accent hover:border-accent hover:text-bg-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all focus:outline-none focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
-          >
-            {isGenerated ? "FRAME GENERATED ✓" : "[ GENERATE ]"}
-          </button>
-        </div>
+        {/* Action buttons pinned at the very bottom of the section */}
+        {actionBar}
       </div>
     </section>
   );

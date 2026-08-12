@@ -2,8 +2,8 @@ export const FRAME_WIDTH = 800;
 export const FRAME_HEIGHT = 1000;
 
 // Image window offsets inside the frame (matches FrameOverlay's layout)
-export const IMAGE_BOX_TOP = 88;
-export const IMAGE_BOX_BOTTOM = 112;
+export const IMAGE_BOX_TOP = 48;
+export const IMAGE_BOX_BOTTOM = 180;
 export const IMAGE_BOX_LEFT = 32;
 export const IMAGE_BOX_RIGHT = 32;
 export const IMAGE_BOX_BORDER = 2;

@@ -54,3 +54,10 @@ export interface CustomText {
   title: string;
   techStack: string[];
 }
+
+export interface TeamTag {
+  id: string;
+  name: string;
+}
+
+export type QrCorner = "bottom-right" | "bottom-left" | "top-right" | "top-left";

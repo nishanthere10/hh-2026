@@ -18,7 +18,7 @@ export class ShareUnsupportedError extends Error {
  */
 export async function shareFrameToX(
   frameElement: HTMLElement,
-  text: string = "I'm attending Hacker House Goa 2026! #FrameInGoa"
+  text: string = "I'm attending Hacker House Goa 2026! #HHGoa2026"
 ): Promise<ShareResult> {
   const dataUrl = await getFrameAsDataUrl(frameElement, false);
   const response = await fetch(dataUrl);

@@ -57,7 +57,7 @@ export function Footer() {
                 HASHTAG
               </p>
               <p className="font-ui text-accent text-metadata font-bold">
-                #FrameInGoa
+                #HHGoa2026
               </p>
             </div>
           </div>

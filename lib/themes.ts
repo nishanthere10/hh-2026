@@ -66,3 +66,36 @@ export function getTheme(themeId: FrameTheme): ThemeConfig {
 export function getAllThemes(): ThemeConfig[] {
   return Object.values(FRAME_THEMES);
 }
+
+function luminance(hex: string): number {
+  const c = hex.replace("#", "");
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
+  const lin = (v: number) =>
+    v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrastRatio(a: string, b: string): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+// Pick the theme's own colors that stay clearly readable on the bottom strip
+// background (secondaryBgColor), falling back to the accent color when it
+// already meets contrast, so the text reads as on-brand.
+export function getReadableTextColor(config: ThemeConfig): {
+  name: string;
+  handle: string;
+} {
+  const bg = config.secondaryBgColor;
+  const name =
+    contrastRatio(config.textColor, bg) >= contrastRatio(config.bgColor, bg)
+      ? config.textColor
+      : config.bgColor;
+  const handle =
+    contrastRatio(config.accentColor, bg) >= 3
+      ? config.accentColor
+      : name;
+  return { name, handle };
+}

@@ -33,12 +33,17 @@ export default function Home() {
         <UploadZone onUpload={handleImageUpload} isLoading={isLoading} error={error} />
       ) : (
         <div className="space-y-0">
-          <Preview image={image} onFrameReady={handleFrameReady} />
-          <ActionButtons
-            frameElement={frameElement}
-            isExporting={isExporting}
-            onExportStart={() => setIsExporting(true)}
-            onExportEnd={() => setIsExporting(false)}
+          <Preview
+            image={image}
+            onFrameReady={handleFrameReady}
+            actionBar={
+              <ActionButtons
+                frameElement={frameElement}
+                isExporting={isExporting}
+                onExportStart={() => setIsExporting(true)}
+                onExportEnd={() => setIsExporting(false)}
+              />
+            }
           />
           <div className="py-8 px-4 md:px-8 text-center">
             <div className="max-w-content mx-auto">

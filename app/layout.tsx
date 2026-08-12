@@ -25,21 +25,21 @@ const pressStart = Press_Start_2P({
 });
 
 export const metadata: Metadata = {
-  title: "HH Goa 2026 Frame Generator",
+  title: "Hacker House Goa 2026",
   description: "Generate your exclusive Hacker House Goa 2026 profile frame",
-  applicationName: "HH Goa 2026 Frame Generator",
+  applicationName: "Hacker House Goa 2026",
   openGraph: {
-    title: "HH Goa 2026 Frame Generator",
+    title: "Hacker House Goa 2026",
     description:
-      "Generate your exclusive Hacker House Goa 2026 profile frame and share with #FrameInGoa",
+      "Generate your exclusive Hacker House Goa 2026 profile frame and share with #HHGoa2026",
     type: "website",
-    siteName: "Hacker House Goa",
+    siteName: "Hacker House Goa 2026",
   },
   twitter: {
     card: "summary_large_image",
-    title: "HH Goa 2026 Frame Generator",
+    title: "Hacker House Goa 2026",
     description:
-      "Generate your exclusive Hacker House Goa 2026 profile frame and share with #FrameInGoa",
+      "Generate your exclusive Hacker House Goa 2026 profile frame and share with #HHGoa2026",
   },
 };
 

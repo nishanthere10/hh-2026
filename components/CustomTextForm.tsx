@@ -35,7 +35,9 @@ export function CustomTextForm({ customText, onUpdate }: CustomTextFormProps) {
     <div className="border-2 border-primary/30 bg-black/10">
       {/* Header */}
       <button
+        type="button"
         onClick={() => setIsExpanded(!isExpanded)}
+        aria-expanded={isExpanded}
         className="w-full px-4 py-3 flex items-center justify-between hover:bg-primary/10 transition-all"
       >
         <span className="font-ui text-primary text-xs font-bold uppercase tracking-wider">

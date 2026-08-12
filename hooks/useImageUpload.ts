@@ -53,8 +53,9 @@ export function useImageUpload() {
       }
     }
 
+    let src: string | null = null;
     try {
-      const src = URL.createObjectURL(fileToProcess);
+      src = URL.createObjectURL(fileToProcess);
       const { width, height } = await getImageDimensions(src);
 
       const aspectRatio = width / height;
@@ -83,7 +84,10 @@ export function useImageUpload() {
         isLoading: false,
         error: null,
       }));
-    } catch {
+    } catch (err) {
+      if (src) {
+        URL.revokeObjectURL(src);
+      }
       setState((prev) => ({
         ...prev,
         isLoading: false,

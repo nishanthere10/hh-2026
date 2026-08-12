@@ -1,8 +1,15 @@
 "use client";
 
 import { useRef, useState, useEffect } from "react";
-import { UploadedImage, ImageTransform, FrameTheme, CustomText } from "@/types";
-import { getTheme, FONT_FAMILIES } from "@/lib/themes";
+import {
+  UploadedImage,
+  ImageTransform,
+  FrameTheme,
+  CustomText,
+  TeamTag,
+  QrCorner,
+} from "@/types";
+import { getTheme, FONT_FAMILIES, getReadableTextColor } from "@/lib/themes";
 import {
   FRAME_WIDTH,
   FRAME_HEIGHT,
@@ -21,7 +28,19 @@ interface FrameOverlayProps {
   customText?: CustomText;
   showLogoBadge?: boolean;
   showPalmTrees?: boolean;
+  showTeamTags?: boolean;
+  teamTags?: TeamTag[];
+  qrEnabled?: boolean;
+  qrCorner?: QrCorner;
+  qrDataUrl?: string | null;
 }
+
+const QR_POSITION: Record<QrCorner, React.CSSProperties> = {
+    "bottom-right": { right: "26px", bottom: "26px", width: "96px", height: "96px" },
+    "bottom-left": { left: "26px", bottom: "26px", width: "96px", height: "96px" },
+    "top-right": { right: "28px", top: "10px", width: "84px", height: "84px" },
+    "top-left": { left: "28px", top: "10px", width: "84px", height: "84px" },
+  };
 
 export function FrameOverlay({
   image,
@@ -32,6 +51,11 @@ export function FrameOverlay({
   customText,
   showLogoBadge = true,
   showPalmTrees = true,
+  showTeamTags = false,
+  teamTags = [],
+  qrEnabled = true,
+  qrCorner = "bottom-right",
+  qrDataUrl,
 }: FrameOverlayProps) {
   const rotation = transform?.rotation || 0;
   const zoom = transform?.zoom || 1;
@@ -63,11 +87,28 @@ export function FrameOverlay({
   );
 
   // Display logic: Use custom text if provided, otherwise defaults
-  const displayName = customText?.name || "";
-  const displayTwitter = customText?.twitter || "";
-  const displayTitle = customText?.title || "HACKER HOUSE GOA";
+  const displayName = customText?.name?.trim() || "";
+  const rawTwitter = customText?.twitter?.trim() || "";
+  const displayTwitter = rawTwitter
+    ? rawTwitter.startsWith("@")
+      ? rawTwitter
+      : `@${rawTwitter}`
+    : "";
+  const rawTitle = customText?.title?.trim() || "";
+  const displayTitle = rawTitle;
+  const showBuilderTitle = Boolean(
+    rawTitle && rawTitle.toUpperCase() !== "HACKER HOUSE GOA 2026"
+  );
   const displayTechStack = customText?.techStack || [];
-  const hasCustomText = displayName || displayTwitter || displayTechStack.length > 0;
+  const filledTags = showTeamTags
+    ? teamTags.filter((tag) => tag.name.trim().length > 0)
+    : [];
+  const hasNameOrHandle = Boolean(displayName || displayTwitter);
+  const readable = getReadableTextColor(themeConfig);
+
+  // Left-column offset for all bottom-strip content. Shifts right when the
+  // QR sits at the bottom-left so nothing ever renders on top of it.
+  const stripX = qrCorner === "bottom-left" && qrEnabled ? "144px" : "36px";
 
   return (
     <div
@@ -94,22 +135,22 @@ export function FrameOverlay({
           style={{ backgroundColor: themeConfig.bgColor }}
         />
 
-        {/* Top Border with HH Logo */}
+        {/* Slim Top Strip with Brand */}
         <div
-          className="absolute top-0 left-0 right-0 h-12 flex items-center justify-center border-b-2"
+          className="absolute top-0 left-0 right-0 h-[38px] flex items-center justify-center border-b-2 z-10"
           style={{
             backgroundColor: themeConfig.accentColor,
             borderColor: themeConfig.secondaryBgColor,
           }}
         >
           <span
-            className="text-sm tracking-wider font-bold"
+            className="text-[13px] tracking-[0.25em] font-bold uppercase"
             style={{
               color: themeConfig.secondaryBgColor,
               fontFamily: FONT_FAMILIES[themeConfig.font],
             }}
           >
-            HH
+            ◆ Hacker House Goa 2026 ◆
           </span>
         </div>
 
@@ -117,8 +158,8 @@ export function FrameOverlay({
         <div
           className="absolute overflow-hidden border-2"
           style={{
-            top: "88px",
-            bottom: "112px",
+            top: "48px",
+            bottom: "180px",
             left: "32px",
             right: "32px",
             backgroundColor: themeConfig.secondaryBgColor,
@@ -159,13 +200,14 @@ export function FrameOverlay({
           </div>
         </div>
 
-        {/* Circular Badge Overlay - bottom-left corner of the image */}
+        {/* Square Logo Sticker - circular, straddling the top strip */}
         {showLogoBadge && (
           <div
-            className="absolute w-40 h-40 rounded-full overflow-hidden border-4 shadow-2xl z-20"
+            className="absolute w-32 h-32 overflow-hidden border-4 shadow-2xl z-20"
             style={{
-              left: "32px",
-              bottom: "112px",
+              left: "20px",
+              top: "32px",
+              borderRadius: "9999px",
               borderColor: themeConfig.accentColor,
               backgroundColor: themeConfig.secondaryBgColor,
             }}
@@ -174,7 +216,7 @@ export function FrameOverlay({
             <img
               src="/hacker-house-logo.webp"
               alt="HH Badge"
-              className="absolute inset-0 w-full h-full object-contain p-6"
+              className="absolute inset-0 w-full h-full object-contain p-3.5"
               style={{ objectPosition: "center" }}
               draggable={false}
               loading="eager"
@@ -182,100 +224,14 @@ export function FrameOverlay({
           </div>
         )}
 
-        {/* Hackathon Details - Bottom Right Corner */}
+        {/* Bottom Section Background with Palm Trees */}
         <div
-          className="absolute bottom-24 right-6 w-[180px] p-3 border-2 shadow-xl z-10"
+          className="absolute bottom-0 left-0 right-0 h-[180px] border-t-2 overflow-hidden z-0"
           style={{
             backgroundColor: themeConfig.secondaryBgColor,
             borderColor: themeConfig.accentColor,
           }}
         >
-          {/* Header */}
-          <div
-            className="pb-2 mb-2 border-b-2"
-            style={{ borderColor: themeConfig.accentColor }}
-          >
-            <p
-              className="text-[11px] font-black uppercase tracking-widest text-center"
-              style={{
-                color: themeConfig.textColor,
-                fontFamily: FONT_FAMILIES.display,
-              }}
-            >
-              HACKATHON
-            </p>
-          </div>
-
-          {/* Details */}
-          <div className="space-y-1.5">
-            {/* Location */}
-            <div className="flex items-start gap-2">
-              <div
-                className="w-4 h-4 border-2 flex items-center justify-center flex-shrink-0 mt-0.5"
-                style={{
-                  borderColor: themeConfig.accentColor,
-                  backgroundColor: themeConfig.accentColor,
-                }}
-              >
-                <div
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{ backgroundColor: themeConfig.secondaryBgColor }}
-                ></div>
-              </div>
-              <p
-                className="text-[9px] font-bold uppercase leading-tight"
-                style={{ color: themeConfig.textColor, fontFamily: FONT_FAMILIES.ui }}
-              >
-                GOA, INDIA
-              </p>
-            </div>
-
-            {/* Date */}
-            <div className="flex items-start gap-2">
-              <div
-                className="w-4 h-4 border-2 flex items-center justify-center flex-shrink-0 mt-0.5"
-                style={{
-                  borderColor: themeConfig.accentColor,
-                  backgroundColor: "transparent",
-                }}
-              >
-                <div
-                  className="w-2 h-0.5"
-                  style={{ backgroundColor: themeConfig.accentColor }}
-                ></div>
-              </div>
-              <p
-                className="text-[9px] font-bold uppercase leading-tight"
-                style={{ color: themeConfig.textColor, fontFamily: FONT_FAMILIES.ui }}
-              >
-                OCTOBER 2026
-              </p>
-            </div>
-          </div>
-
-          {/* Footer Tagline */}
-          <div
-            className="mt-2 pt-2 border-t-2"
-            style={{ borderColor: themeConfig.accentColor }}
-          >
-            <p
-              className="text-[8px] font-black uppercase text-center tracking-wider"
-              style={{ color: themeConfig.accentColor, fontFamily: FONT_FAMILIES.accent }}
-            >
-              BUILD • SHIP • WIN
-            </p>
-          </div>
-        </div>
-
-        {/* Bottom Section with Palm Tree Background */}
-        <div
-          className="absolute bottom-0 left-0 right-0 p-8 border-t-2 space-y-2 relative overflow-hidden"
-          style={{
-            backgroundColor: themeConfig.secondaryBgColor,
-            borderColor: themeConfig.accentColor,
-          }}
-        >
-          {/* Palm Tree Background - at the BOTTOM of frame, taller than the strip */}
           {showPalmTrees && (
             <div className="absolute -inset-x-6 -inset-y-12 opacity-20">
               {/* eslint-disable-next-line @next/next/no-img-element -- plain <img> required for html-to-image export reliability */}
@@ -283,103 +239,162 @@ export function FrameOverlay({
                 src="/footer-trees.png?v=2"
                 alt="Palm trees background"
                 className="absolute inset-0 w-full h-full object-cover"
-                style={{ objectPosition: "bottom" }}
+                style={{ objectPosition: "center" }}
                 draggable={false}
                 loading="eager"
               />
             </div>
           )}
+        </div>
 
-          {/* Text content overlaid on top */}
-          <div className="relative z-10">
-            {/* Title/Name */}
+        {/* Bottom Strip Content Container - Flowing Flex Column with Optimized Spacing & Width */}
+        <div
+          className="absolute z-10 flex flex-col justify-end gap-1.5 max-w-[580px]"
+          style={{
+            bottom: "16px",
+            left: stripX,
+          }}
+        >
+          {/* Name & Twitter Handle */}
+          {hasNameOrHandle && (
+            <div>
+              {displayName && (
+                <p
+                  className="text-[20px] md:text-[22px] font-bold uppercase leading-snug tracking-tight truncate"
+                  style={{
+                    color: readable.name,
+                    fontFamily: FONT_FAMILIES[themeConfig.font],
+                    textShadow: `0 1px 0 rgba(0,0,0,0.3), 0 3px 10px rgba(0,0,0,0.35)`,
+                  }}
+                >
+                  {displayName}
+                </p>
+              )}
+              {displayTwitter && (
+                <p
+                  className="text-[13px] md:text-[14px] font-semibold uppercase tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis mt-0.5"
+                  style={{
+                    color: readable.handle,
+                    fontFamily: FONT_FAMILIES.ui,
+                  }}
+                >
+                  {displayTwitter}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Brand Tagline Line */}
+          <p
+            className="text-[11px] font-bold uppercase tracking-[0.18em] whitespace-nowrap opacity-85"
+            style={{
+              color: themeConfig.textColor,
+              fontFamily: FONT_FAMILIES.ui,
+            }}
+          >
+            #FrameInGoa 2026
+          </p>
+
+          {/* Tech Stack Pills */}
+          {displayTechStack.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {displayTechStack.slice(0, 4).map((tech, index) => (
+                <span
+                  key={index}
+                  className="px-2.5 py-1 text-[11px] font-bold border shadow-md"
+                  style={{
+                    backgroundColor: themeConfig.accentColor,
+                    color: themeConfig.secondaryBgColor,
+                    borderColor: themeConfig.accentColor,
+                    fontFamily: FONT_FAMILIES.ui,
+                  }}
+                >
+                  {tech}
+                </span>
+              ))}
+              {displayTechStack.length > 4 && (
+                <span
+                  className="px-2.5 py-1 text-[11px] font-bold border shadow-md opacity-70"
+                  style={{
+                    color: themeConfig.textColor,
+                    borderColor: themeConfig.accentColor,
+                    fontFamily: FONT_FAMILIES.ui,
+                  }}
+                >
+                  +{displayTechStack.length - 4}
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Builder Title (Role) - below Tech Stack */}
+          {showBuilderTitle && (
             <p
-              className="text-lg md:text-xl font-black uppercase tracking-tight"
+              className="text-[13px] md:text-[14px] font-extrabold uppercase tracking-wider opacity-95 truncate pt-0.5"
               style={{
-                color: themeConfig.textColor,
+                color: themeConfig.accentColor,
                 fontFamily: FONT_FAMILIES[themeConfig.font],
               }}
             >
-              {displayTitle}
+              ◆ {displayTitle}
             </p>
-
-            {/* Name & Twitter if provided */}
-            {hasCustomText && (
-              <div className="space-y-1">
-                {displayName && (
-                  <p
-                    className="text-base font-bold"
-                    style={{ color: themeConfig.textColor, fontFamily: FONT_FAMILIES.ui }}
-                  >
-                    {displayName}
-                  </p>
-                )}
-                {displayTwitter && (
-                  <p
-                    className="text-sm font-bold opacity-80"
-                    style={{ color: themeConfig.accentColor, fontFamily: FONT_FAMILIES.ui }}
-                  >
-                    @{displayTwitter}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* Tech Stack Pills */}
-            {displayTechStack.length > 0 && (
-              <div className="flex flex-wrap gap-2 pt-2">
-                {displayTechStack.slice(0, 3).map((tech, index) => (
-                  <span
-                    key={index}
-                    className="px-2 py-1 text-xs font-bold border"
-                    style={{
-                      backgroundColor: themeConfig.accentColor,
-                      color: themeConfig.secondaryBgColor,
-                      borderColor: themeConfig.accentColor,
-                      fontFamily: FONT_FAMILIES.ui,
-                    }}
-                  >
-                    {tech}
-                  </span>
-                ))}
-                {displayTechStack.length > 3 && (
-                  <span
-                    className="px-2 py-1 text-xs font-bold opacity-70"
-                    style={{ color: themeConfig.textColor, fontFamily: FONT_FAMILIES.ui }}
-                  >
-                    +{displayTechStack.length - 3}
-                  </span>
-                )}
-              </div>
-            )}
-
-            {/* Default bottom row (2026 + hashtag) */}
-            <div className="flex items-center justify-between pt-1">
-              <p
-                className="text-sm font-bold"
-                style={{ color: themeConfig.accentColor, fontFamily: FONT_FAMILIES.ui }}
-              >
-                2026
-              </p>
-              <p
-                className="text-xs font-bold tracking-wider"
-                style={{ color: themeConfig.accentColor, fontFamily: FONT_FAMILIES.ui }}
-              >
-                #FrameInGoa
-              </p>
-            </div>
-          </div>
+          )}
         </div>
 
-        {/* Decorative Corner Elements */}
-        <div
-          className="absolute top-16 right-6 w-8 h-8 border-2 border-dashed opacity-50"
-          style={{ borderColor: themeConfig.accentColor }}
-        />
-        <div
-          className="absolute bottom-20 left-6 w-6 h-6 border-2 border-dashed opacity-30"
-          style={{ borderColor: themeConfig.borderColor }}
-        />
+        {/* Team Member Tags - row below the photo window */}
+        {showTeamTags && (
+          <>
+            {[0, 1, 2].map(
+              (slot) =>
+                filledTags[slot] && (
+                  <div
+                    key={filledTags[slot].id}
+                    className="absolute z-20 w-[170px] h-10 flex items-center justify-center border-2 shadow-lg"
+                    style={{
+                      bottom: "196px",
+                      ...(slot === 1
+                        ? { left: "50%", marginLeft: "-85px" }
+                        : slot === 0
+                          ? { left: "56px" }
+                          : { right: "56px" }),
+                      backgroundColor: themeConfig.secondaryBgColor,
+                      borderColor: themeConfig.accentColor,
+                    }}
+                  >
+                    <p
+                      className="text-[11px] font-bold uppercase tracking-wide"
+                      style={{
+                        color: themeConfig.textColor,
+                        fontFamily: FONT_FAMILIES.ui,
+                      }}
+                    >
+                      {filledTags[slot].name}
+                    </p>
+                  </div>
+                )
+            )}
+          </>
+        )}
+
+        {/* QR Code corner */}
+        {qrEnabled && qrDataUrl && (
+          <div
+            className="absolute z-20 bg-white p-2 border-2 shadow-lg"
+            style={{
+              ...QR_POSITION[qrCorner],
+              borderColor: themeConfig.accentColor,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- plain <img> required for html-to-image export reliability */}
+            <img
+              src={qrDataUrl}
+              alt="QR code"
+              className="w-full h-full"
+              draggable={false}
+              loading="eager"
+            />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -67,7 +67,7 @@ export function ActionButtons({
     try {
       const result = await shareFrameToX(
         frameElement,
-        "I'm attending Hacker House Goa 2026! #FrameInGoa"
+        "I'm attending Hacker House Goa 2026! #HHGoa2026"
       );
       if (result === "shared") {
         showSuccess("Share dialog opened — post your frame!");
@@ -76,6 +76,10 @@ export function ActionButtons({
       }
     } catch (err) {
       console.error("Share failed:", err);
+      if (err instanceof Error && err.name === "AbortError") {
+        setExportProgress("");
+        return;
+      }
       if (err instanceof ShareUnsupportedError) {
         showError(
           "Sharing isn't supported in this browser. Try the Download or Copy buttons instead."
